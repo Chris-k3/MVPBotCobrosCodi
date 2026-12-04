@@ -45,6 +45,16 @@ bash docs/pey-prueba-1-centavo.sh 55XXXXXXXX
 
 Más detalle en [`docs/PRUEBA_PEY_REAL.md`](docs/PRUEBA_PEY_REAL.md) y [`docs/INTEGRACION_CODI.md`](docs/INTEGRACION_CODI.md).
 
+## Antes de la prueba real (cuenta CoDi)
+
+Pey responde `INVALID_STATE: API key does not have CoDi enabled` mientras la cuenta bancaria no esté **Activa**. Una cuenta nueva puede tardar hasta 5 días hábiles. Cuando esté activa:
+
+1. En el portal de Pey, en "Editar API Key", elige esa cuenta en "Cuenta Bancaria" y guarda (no hace falta rotar la key).
+2. Pon `PEY_MODO=REAL` y reinicia la app.
+3. Cobra solo $0.01.
+
+Mientras tanto, `PEY_MODO=SIMULADO` permite ver todo el flujo (cobro, aviso de pago, comisión y corte) sin mover dinero.
+
 ## Variables de entorno
 
 Todas en [`.env.example`](.env.example). Ninguna llave va en el código.
