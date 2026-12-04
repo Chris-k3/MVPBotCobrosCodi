@@ -27,8 +27,7 @@ El webhook nunca se cree a ciegas: antes de registrar un pago se confirma con `G
 
 ```bash
 docker compose up -d            # PostgreSQL
-cp .env.example .env            # y llena los valores (no se sube al repo)
-set -a; source .env; set +a
+cp .env.example .env            # llena los valores; la app lo lee sola (no se sube al repo)
 mvn spring-boot:run
 mvn test                        # 62 pruebas
 ```

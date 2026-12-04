@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: dental-finance-bot
+  # Lee las variables del archivo .env local (no se sube al repo). Las variables de entorno reales tienen prioridad.
+  config:
+    import: optional:file:.env[.properties]
 
 
   datasource:
@@ -51,3 +54,7 @@ app:
     revision-ms: 60000
   cobros:
     asistente-habilitado: true
+  # Datos reales para la demo, fuera del repo (ver DemoDataInitializer)
+  demo:
+    whatsapp-phone-id: ${DEMO_WHATSAPP_PHONE_ID:}
+    telefonos-autorizados: ${DEMO_TELEFONOS_AUTORIZADOS:}
