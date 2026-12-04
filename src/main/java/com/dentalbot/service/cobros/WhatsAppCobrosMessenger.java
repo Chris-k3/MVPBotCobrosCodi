@@ -16,7 +16,15 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.Base64;
+import javax.imageio.ImageIO;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -91,9 +99,9 @@ public class WhatsAppCobrosMessenger {
         }
         byte[] png;
         try {
-            png = Base64.getMimeDecoder().decode(quitarPrefijoDataUri(pngBase64));
-        } catch (IllegalArgumentException ex) {
-            log.warn("La imagen QR de Pey no es base64 válido ({}); se envía el QR como texto", ex.getMessage());
+            png = aPngRgb(Base64.getMimeDecoder().decode(quitarPrefijoDataUri(pngBase64)));
+        } catch (IllegalArgumentException | IOException ex) {
+            log.warn("La imagen QR de Pey no se pudo procesar ({}); se envía el QR como texto", ex.getMessage());
             texto(phoneNumberId, destino, pie + "\n\nCódigo CoDi: " + qrString);
             return;
         }
@@ -130,6 +138,34 @@ public class WhatsAppCobrosMessenger {
             // Respaldo: si la imagen no se entrega o no se ve, queda el código en texto.
             texto(phoneNumberId, destino, "Código CoDi (por si no ves la imagen):\n" + qrString);
         }
+    }
+
+    /**
+     * WhatsApp (error 131053) rechaza PNG de 1 bit o con paleta. Se vuelve a dibujar el QR como PNG RGB de 8 bits,
+     * con margen blanco y escalado para que sea fácil de escanear.
+     */
+    static byte[] aPngRgb(byte[] original) throws IOException {
+        BufferedImage src = ImageIO.read(new ByteArrayInputStream(original));
+        if (src == null) {
+            throw new IOException("formato de imagen no reconocido");
+        }
+        int escala = Math.max(1, 600 / Math.max(src.getWidth(), src.getHeight()));
+        int margen = 40;
+        int w = src.getWidth() * escala + 2 * margen;
+        int h = src.getHeight() * escala + 2 * margen;
+        BufferedImage rgb = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = rgb.createGraphics();
+        try {
+            g.setColor(Color.WHITE);
+            g.fillRect(0, 0, w, h);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            g.drawImage(src, margen, margen, src.getWidth() * escala, src.getHeight() * escala, null);
+        } finally {
+            g.dispose();
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(rgb, "png", out);
+        return out.toByteArray();
     }
 
     /** Pey puede devolver la imagen como "data:image/png;base64,..."; WhatsApp necesita solo los bytes. */
