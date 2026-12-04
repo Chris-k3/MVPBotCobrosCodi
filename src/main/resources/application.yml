@@ -1,0 +1,53 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: dental-finance-bot
+
+
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/dentalbot}
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD:postgrespassword}  # mismo valor que docker-compose.yml (solo local)
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+app:
+  whatsapp:
+    api-url: ${WHATSAPP_API_URL:https://graph.facebook.com/v21.0}
+    access-token: ${WHATSAPP_ACCESS_TOKEN:}
+    verify-token: ${WHATSAPP_VERIFY_TOKEN:}
+  gemini:
+    api-url: ${GEMINI_API_URL:https://generativelanguage.googleapis.com/v1beta}
+    api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-2.5-flash}
+
+  # Integración CoDi con la API de Pey (ver docs/INTEGRACION_CODI.md y https://docs.pey.mx/docs/api/codi-api/)
+  pey:
+    # SIMULADO = no llama a Pey (desarrollo mientras se activa la CLABE). REAL = cobros reales.
+    modo: ${PEY_MODO:SIMULADO}
+    api-url: ${PEY_API_URL:https://api.pey.mx}
+    api-key: ${PEY_API_KEY:}
+    webhook-secret: ${PEY_WEBHOOK_SECRET:}
+    bank-account-id: ${PEY_BANK_ACCOUNT_ID:}
+    # Vigencia de cada solicitud CoDi en segundos (mínimo 360 según Pey)
+    expiracion-segundos: ${PEY_EXPIRACION_SEGUNDOS:600}
+    max-intentos: 3
+    # Comisión típica de terminal bancaria, solo para estimar el ahorro en el corte
+    porcentaje-terminal: 3.50
+    revision-ms: 60000
+  cobros:
+    asistente-habilitado: true
