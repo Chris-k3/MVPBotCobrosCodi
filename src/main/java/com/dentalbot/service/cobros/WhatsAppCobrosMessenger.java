@@ -89,7 +89,14 @@ public class WhatsAppCobrosMessenger {
             texto(phoneNumberId, destino, pie + "\n\nCódigo CoDi: " + qrString);
             return;
         }
-        byte[] png = Base64.getDecoder().decode(pngBase64);
+        byte[] png;
+        try {
+            png = Base64.getMimeDecoder().decode(quitarPrefijoDataUri(pngBase64));
+        } catch (IllegalArgumentException ex) {
+            log.warn("La imagen QR de Pey no es base64 válido ({}); se envía el QR como texto", ex.getMessage());
+            texto(phoneNumberId, destino, pie + "\n\nCódigo CoDi: " + qrString);
+            return;
+        }
         MultiValueMap<String, Object> partes = new LinkedMultiValueMap<>();
         partes.add("messaging_product", "whatsapp");
         partes.add("type", "image/png");
@@ -118,6 +125,17 @@ public class WhatsAppCobrosMessenger {
             "image", Map.of("id", mediaId, "caption", recortar(pie, 1024)));
         whatsAppRestClient.post().uri("/{phoneNumberId}/messages", phoneNumberId)
             .body(payload).retrieve().toBodilessEntity();
+        log.info("QR CoDi enviado como imagen a WhatsApp (media {})", mediaId);
+        if (qrString != null && !qrString.isBlank()) {
+            // Respaldo: si la imagen no se entrega o no se ve, queda el código en texto.
+            texto(phoneNumberId, destino, "Código CoDi (por si no ves la imagen):\n" + qrString);
+        }
+    }
+
+    /** Pey puede devolver la imagen como "data:image/png;base64,..."; WhatsApp necesita solo los bytes. */
+    static String quitarPrefijoDataUri(String imagen) {
+        int coma = imagen.indexOf(',');
+        return imagen.startsWith("data:") && coma >= 0 ? imagen.substring(coma + 1) : imagen.strip();
     }
 
     public String phoneIdDeClinica(Long clinicaId) {
